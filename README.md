@@ -1,107 +1,48 @@
 # SecureCourse
 
-> An educational platform demonstrating web security vulnerabilities through interactive toggles
+A small course website with three classic security holes, and a switch for each of them. Switch a protection off, try the attack, switch it on again and see why it stops. Built with Spring Boot and React.
 
-## 🎯 Purpose
+> **Only for your own computer.** The app is vulnerable on purpose. The server only listens on `127.0.0.1`; please leave it that way.
 
-SecureCourse is a full-stack web application designed to teach developers about common web security vulnerabilities in a safe, controlled environment. It features a unique **Security Toggle System** that allows real-time switching between secure and vulnerable code paths.
+## The three attacks
 
+| Attack | Try this with the protection switched off | What the protection does | Code |
+| --- | --- | --- | --- |
+| **SQL injection** | Log in with the username `' OR '1'='1` and any password | The name is sent to the database as a value, never as part of the command. The password is compared with a BCrypt hash. | [`AuthService`](backend/src/main/java/com/securecourse/backend/auth/AuthService.java) |
+| **Stored XSS** | Write the comment `<img src=x onerror=alert(1)>` | HTML characters are encoded with the OWASP encoder, so the browser shows them as text. | [`CommentService`](backend/src/main/java/com/securecourse/backend/comments/CommentService.java) |
+| **Dangerous upload** | Upload an `.html` file and open it | Only PNG and JPG files are accepted, and each one gets a random name. | [`FileService`](backend/src/main/java/com/securecourse/backend/course/FileService.java) |
 
-## ⚡ Quick Start
+The safe and the unsafe version stand next to each other in each class, so you can compare them directly.
 
-There are two ways to start the application:
+## Run it
 
-### **Way 1: Run Using Launch Script**
-A pre-configured launch script allows you to start both the backend and frontend together.
-
-To run the project automatically, simply execute the following command in your terminal:
+You need Java 17, Node.js 20 or newer, and a running MySQL server.
 
 ```bash
-bash launch.sh
+git clone https://github.com/Deepanshu954/secureCourse.git
+cd secureCourse/backend
+DB_USER=root DB_PASSWORD=… ./mvnw spring-boot:run
 ```
 
-This automatically:
-- Starts the backend  
-- Starts the frontend  
-- Installs dependencies if missing  
-- Cleans up processes on exit  
-
----
-
-### **Way 2: Manual Startup**
-
-### Prerequisites
-- Java 17+
-- Node.js 18+
-- MySQL 9.5+
-- Maven 3.9+
-
-### Run Backend
 ```bash
-cd backend
-./mvnw spring-boot:run
-```
-Backend: `http://localhost:8080`
-
-### Run Frontend
-```bash
-cd frontend
-npm install
+# in a second terminal
+cd secureCourse/frontend
+npm ci
 npm run dev
 ```
-Frontend: `http://localhost:5173`
 
-### Default Login
-- **Username**: `admin`
-- **Password**: `password`
+Open <http://localhost:5173> and log in with `admin` and `password`. The database is created at the start and emptied at the end.
 
-## 🔐 Security Demonstrations
+## Tests
 
-| Vulnerability | Toggle | Demo |
-|---------------|--------|------|
-| SQL Injection | sqlInjectionProtection | Login bypass with `' OR '1'='1` |
-| Stored XSS | xssProtection | Comment injection with `<img src=x onerror=alert('XSS')>` |
-| File Upload | fileUploadSecurity | Upload malicious files (.html, .sh) |
-
-## 🛠️ Tech Stack
-
-**Backend**: Spring Boot 3.5.7, Java 17, MySQL, Hibernate  
-**Frontend**: React 18, Vite 5, React Router, Axios
-
-## 📚 Documentation
-
-- [Complete Documentation](./docs/DOCUMENTATION.md) - Enterprise-grade technical documentation
-- [Architecture](./docs/ARCHITECTURE.md) - System design and architecture
-- [API Reference](./docs/API_DOCS.md) - Complete API documentation
-- [Security](./docs/SECURITY.md) - Security features and threat model
-- [Installation](./docs/INSTALLATION.md) - Detailed setup guide
-- [Deployment](./docs/DEPLOYMENT.md) - Production deployment guide
-- [Database Schema](./docs/DATABASE_SCHEMA.md) - Database structure
-
-## ⚠️ Warning
-
-**This application intentionally contains vulnerabilities for educational purposes.**  
-**DO NOT deploy to production or expose to the internet.**
-
-## 📁 Project Structure
-
-```
-secureCourse/
-├── backend/          # Spring Boot application
-├── frontend/         # React application
-├── docs/             # Documentation
-├── database/         # Database scripts
-└── uploads/          # File upload directory
+```bash
+cd backend && ./mvnw test
 ```
 
-## 🎓 Learning Objectives
+Each protection is tested both ways: switched on it stops the attack, switched off [the attack works](backend/src/test/java/com/securecourse/backend/SecurityTogglesTest.java). The tests need no MySQL.
 
-- Understand SQL injection and parameterized queries
-- Learn about XSS attacks and HTML encoding
-- Explore file upload vulnerabilities and validation
-- Practice secure coding principles
-- Experience defense-in-depth strategies
+## What a real app would do differently
 
----
-
-**For detailed technical documentation, see [docs/DOCUMENTATION.md](./docs/DOCUMENTATION.md)**
+- **Encode when showing, not when saving.** Here, a comment that was saved without protection stays dangerous after the protection is switched on again.
+- **Look into the file.** The upload check trusts the file's name and type, and both can be faked.
+- **Protect against forged requests.** CSRF protection is switched off to keep the example small.
